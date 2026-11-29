@@ -478,7 +478,11 @@ function buildSyncedProjectCard(proj, arenaIndex) {
   top.className = "project-top";
   const typeSpan = document.createElement("span");
   typeSpan.className = "project-type";
-  typeSpan.textContent = `ARENA ${String(arenaIndex).padStart(2, "0")} // VERCEL AUTO-SYNC`;
+  const primaryTech =
+    Array.isArray(proj.techStack) && proj.techStack.length > 0
+      ? proj.techStack[0].toUpperCase()
+      : "WEB";
+  typeSpan.textContent = `ARENA ${String(arenaIndex).padStart(2, "0")} // ${primaryTech} & WEB`;
   top.appendChild(typeSpan);
 
   const title = document.createElement("h3");
