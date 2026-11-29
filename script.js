@@ -384,7 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 async function loadAutoSyncedVercelProjects(projectsGrid) {
   try {
-    const res = await fetch("/api/vercel-projects");
+    const res = await fetch("/api/vercel-projects", { cache: "no-store" });
     if (!res.ok) return;
     const payload = await res.json();
     if (!payload.configured || !Array.isArray(payload.projects) || payload.projects.length === 0) {
