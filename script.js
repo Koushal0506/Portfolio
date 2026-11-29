@@ -319,6 +319,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Auto-load any newly deployed Vercel projects from /api/vercel-projects
+  const projectsGrid = document.querySelector("#projects .projects-grid");
+  if (projectsGrid) {
+    loadAutoSyncedVercelProjects(projectsGrid);
+  }
+
   // GSAP & ScrollTrigger Cinematic Animations (safely skipped if reduced-motion or CDN offline)
   if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
     const { gsap } = window;
@@ -375,3 +381,153 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 });
+
+async function loadAutoSyncedVercelProjects(projectsGrid) {
+  try {
+    const res = await fetch("/api/vercel-projects");
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (!payload.configured || !Array.isArray(payload.projects) || payload.projects.length === 0) {
+      return;
+    }
+
+    const existingLinks = new Set(
+      Array.from(projectsGrid.querySelectorAll("a[href]")).map((a) =>
+        a.href.toLowerCase().replace(/\/+$/, "")
+      )
+    );
+    const existingTitles = new Set(
+      Array.from(projectsGrid.querySelectorAll(".project-title")).map((el) =>
+        el.textContent.trim().toLowerCase()
+      )
+    );
+
+    let arenaIndex = projectsGrid.querySelectorAll(".project-card").length;
+
+    payload.projects.forEach((proj) => {
+      const normalizedLive = (proj.liveUrl || "").toLowerCase().replace(/\/+$/, "");
+      const normalizedGh = (proj.githubUrl || "").toLowerCase().replace(/\/+$/, "");
+      const normalizedName = (proj.name || "").trim().toLowerCase();
+
+      if (
+        (normalizedLive && existingLinks.has(normalizedLive)) ||
+        (normalizedGh && existingLinks.has(normalizedGh)) ||
+        (normalizedName && existingTitles.has(normalizedName))
+      ) {
+        return;
+      }
+
+      arenaIndex += 1;
+      const card = buildSyncedProjectCard(proj, arenaIndex);
+      projectsGrid.appendChild(card);
+    });
+  } catch {
+    // Keep curated static projects if /api/vercel-projects is unavailable (e.g., local file:// open)
+  }
+}
+
+function buildSyncedProjectCard(proj, arenaIndex) {
+  const article = document.createElement("article");
+  article.className = "arena-card project-card";
+
+  // Browser preview frame
+  const browserFrame = document.createElement("div");
+  browserFrame.className = "browser-frame";
+
+  const browserBar = document.createElement("div");
+  browserBar.className = "browser-bar";
+
+  const dots = document.createElement("div");
+  dots.className = "browser-dots";
+  dots.setAttribute("aria-hidden", "true");
+  dots.innerHTML =
+    '<span class="dot dot-crimson"></span><span class="dot dot-steel"></span><span class="dot dot-steel"></span>';
+
+  const address = document.createElement("div");
+  address.className = "browser-address";
+  address.title = proj.liveUrl || "";
+  const lock = document.createElement("span");
+  lock.className = "address-lock";
+  lock.setAttribute("aria-hidden", "true");
+  lock.innerHTML = "&#128274;";
+  const addrText = document.createElement("span");
+  addrText.className = "address-text";
+  addrText.textContent = (proj.liveUrl || "").replace(/^https?:\/\//, "");
+  address.append(lock, addrText);
+
+  browserBar.append(dots, address);
+
+  const viewport = document.createElement("div");
+  viewport.className = "browser-viewport";
+  if (proj.liveUrl) {
+    const iframe = document.createElement("iframe");
+    iframe.className = "browser-iframe";
+    iframe.src = proj.liveUrl;
+    iframe.title = `${proj.name} live preview`;
+    iframe.loading = "lazy";
+    iframe.referrerPolicy = "no-referrer";
+    viewport.appendChild(iframe);
+  }
+  browserFrame.append(browserBar, viewport);
+
+  // Project body
+  const body = document.createElement("div");
+  body.className = "project-body";
+
+  const top = document.createElement("div");
+  top.className = "project-top";
+  const typeSpan = document.createElement("span");
+  typeSpan.className = "project-type";
+  typeSpan.textContent = `ARENA ${String(arenaIndex).padStart(2, "0")} // VERCEL AUTO-SYNC`;
+  top.appendChild(typeSpan);
+
+  const title = document.createElement("h3");
+  title.className = "project-title";
+  title.textContent = proj.name;
+
+  const subtitle = document.createElement("p");
+  subtitle.className = "project-subtitle";
+  subtitle.textContent = "Live Vercel Deployment";
+
+  const points = document.createElement("ul");
+  points.className = "project-points";
+  const li = document.createElement("li");
+  li.textContent = proj.description;
+  points.appendChild(li);
+
+  const techList = document.createElement("ul");
+  techList.className = "tech-pills";
+  techList.setAttribute("aria-label", "Technologies used");
+  (proj.techStack || []).forEach((tech) => {
+    const pill = document.createElement("li");
+    pill.textContent = tech;
+    techList.appendChild(pill);
+  });
+
+  const footer = document.createElement("div");
+  footer.className = "project-footer";
+
+  if (proj.liveUrl) {
+    const liveBtn = document.createElement("a");
+    liveBtn.href = proj.liveUrl;
+    liveBtn.target = "_blank";
+    liveBtn.rel = "noopener noreferrer";
+    liveBtn.className = "btn btn-sm btn-crimson";
+    liveBtn.textContent = "Live Preview";
+    footer.appendChild(liveBtn);
+  }
+
+  if (proj.githubUrl) {
+    const ghBtn = document.createElement("a");
+    ghBtn.href = proj.githubUrl;
+    ghBtn.target = "_blank";
+    ghBtn.rel = "noopener noreferrer";
+    ghBtn.className = "btn btn-sm btn-crimson-outline";
+    ghBtn.textContent = "GitHub Repository";
+    footer.appendChild(ghBtn);
+  }
+
+  body.append(top, title, subtitle, points, techList, footer);
+  article.append(browserFrame, body);
+  return article;
+}
