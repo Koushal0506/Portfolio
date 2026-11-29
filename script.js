@@ -487,7 +487,7 @@ function buildSyncedProjectCard(proj, arenaIndex) {
 
   const subtitle = document.createElement("p");
   subtitle.className = "project-subtitle";
-  subtitle.textContent = "Live Vercel Deployment";
+  subtitle.textContent = proj.subtitle || "Live Vercel Deployment";
 
   const points = document.createElement("ul");
   points.className = "project-points";
