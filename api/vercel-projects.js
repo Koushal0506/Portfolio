@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const token = process.env.VERCEL_TOKEN;
+  const token = process.env.VERCEL_TOKEN || process.env.Vercel_Token;
   if (!token) {
     return res.status(200).json({
       configured: false,
