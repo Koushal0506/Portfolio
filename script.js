@@ -1,20 +1,20 @@
 document.addEventListener("DOMContentLoaded", () => {
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isMobileViewport = window.matchMedia("(max-width: 768px)").matches;
+  const currentPage = document.body.dataset.page || "home";
 
   const loader = document.getElementById("arena-loader");
   const header = document.querySelector(".site-header");
   const menuToggle = document.getElementById("menu-toggle");
   const navMenu = document.getElementById("nav-menu");
   const navLinks = document.querySelectorAll(".nav-link");
-  const sections = document.querySelectorAll("main section[id]");
   const copyEmailBtn = document.getElementById("copy-email-btn");
   const backToTopBtn = document.getElementById("back-to-top");
   const heroGlow = document.getElementById("hero-parallax-glow");
 
-  // Dismiss cinematic entrance loader quickly so content is interactive right away
+  // Dismiss entrance loader on home page
   if (loader) {
-    const hideDelay = prefersReducedMotion ? 0 : 520;
+    const hideDelay = prefersReducedMotion ? 0 : 480;
     setTimeout(() => {
       loader.classList.add("hidden");
     }, hideDelay);
@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
       header.classList.toggle("scrolled", y > 16);
     }
     if (backToTopBtn) {
-      backToTopBtn.classList.toggle("visible", y > 420);
+      backToTopBtn.classList.toggle("visible", y > 360);
     }
   }
   window.addEventListener("scroll", handleScrollUI, { passive: true });
@@ -63,22 +63,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Active navigation link highlighting
-  if (sections.length > 0 && "IntersectionObserver" in window) {
-    const sectionObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const activeId = entry.target.getAttribute("id");
-          navLinks.forEach((link) => {
-            link.classList.toggle("active", link.getAttribute("href") === `#${activeId}`);
-          });
-        });
-      },
-      { rootMargin: "-35% 0px -55% 0px" }
-    );
+  // Render Featured Projects (Home), All Projects (Projects), or Dedicated Project Details
+  const baseProjects = Array.isArray(window.PORTFOLIO_PROJECTS) ? window.PORTFOLIO_PROJECTS : [];
+  const featuredGrid = document.getElementById("featured-projects-grid");
+  const allProjectsGrid = document.getElementById("all-projects-grid");
+  const detailRoot = document.getElementById("project-detail-root");
 
-    sections.forEach((section) => sectionObserver.observe(section));
+  if (featuredGrid && baseProjects.length > 0) {
+    baseProjects
+      .filter((proj) => proj.featured)
+      .forEach((proj) => {
+        featuredGrid.appendChild(buildProjectCard(proj));
+      });
+  }
+
+  if (allProjectsGrid && baseProjects.length > 0) {
+    baseProjects.forEach((proj) => {
+      allProjectsGrid.appendChild(buildProjectCard(proj));
+    });
+    loadAutoSyncedVercelProjects(allProjectsGrid, baseProjects);
+  }
+
+  if (detailRoot) {
+    renderProjectDetailsPage(detailRoot, baseProjects);
   }
 
   // Copy email address to clipboard
@@ -188,8 +195,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const endpoint = contactForm.getAttribute("action") || "";
       if (!endpoint || endpoint.includes("YOUR_FORMSPREE_FORM_ID")) {
         if (errorBox) {
-          errorBox.textContent =
-            "Formspree endpoint is not configured yet. Please replace YOUR_FORMSPREE_FORM_ID in index.html with your Formspree form ID.";
+          errorBox.textContent = "Formspree endpoint is not configured yet.";
           errorBox.hidden = false;
         }
         return;
@@ -218,7 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
               errMsg = data.errors.map((e) => e.message).join(" ");
             }
           } catch {
-            // Keep default error message if response body is not JSON
+            // Keep default error message
           }
           if (errorBox) {
             errorBox.textContent = errMsg;
@@ -256,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("arena-particles");
   if (canvas && !prefersReducedMotion) {
     const ctx = canvas.getContext("2d");
-    const particleCount = isMobileViewport ? 12 : 32;
+    const particleCount = isMobileViewport ? 12 : 30;
     let particles = [];
     let animationFrameId = null;
 
@@ -291,10 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
       particles.forEach((p) => {
         p.y -= p.speedY;
         p.x += p.driftX;
-
-        if (p.y < -10) {
-          Object.assign(p, createEmber());
-        }
+        if (p.y < -10) Object.assign(p, createEmber());
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -319,46 +322,46 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Auto-load any newly deployed Vercel projects from /api/vercel-projects
-  const projectsGrid = document.querySelector("#projects .projects-grid");
-  if (projectsGrid) {
-    loadAutoSyncedVercelProjects(projectsGrid);
-  }
-
-  // GSAP & ScrollTrigger Cinematic Animations (safely skipped if reduced-motion or CDN offline)
+  // GSAP & ScrollTrigger Animations
   if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
     const { gsap } = window;
     if (typeof window.ScrollTrigger !== "undefined") {
       gsap.registerPlugin(window.ScrollTrigger);
     }
 
-    gsap.from(".gs-hero", {
-      y: 26,
-      opacity: 0,
-      duration: 0.75,
-      stagger: 0.1,
-      delay: 0.35,
-      ease: "power3.out",
-    });
+    const entranceDelay = currentPage === "home" ? 0.3 : 0.05;
 
-    gsap.from(".gs-hero-card", {
-      x: 28,
-      opacity: 0,
-      duration: 0.85,
-      delay: 0.5,
-      ease: "power3.out",
-    });
+    if (document.querySelectorAll(".gs-hero").length > 0) {
+      gsap.from(".gs-hero", {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.08,
+        delay: entranceDelay,
+        ease: "power3.out",
+      });
+    }
+
+    if (document.querySelector(".gs-hero-card")) {
+      gsap.from(".gs-hero-card", {
+        x: 24,
+        opacity: 0,
+        duration: 0.75,
+        delay: entranceDelay + 0.15,
+        ease: "power3.out",
+      });
+    }
 
     if (typeof window.ScrollTrigger !== "undefined") {
       gsap.utils.toArray(".gs-reveal").forEach((el) => {
         gsap.from(el, {
-          y: 26,
+          y: 24,
           opacity: 0,
-          duration: 0.65,
+          duration: 0.6,
           ease: "power2.out",
           scrollTrigger: {
             trigger: el,
-            start: "top 86%",
+            start: "top 88%",
             once: true,
           },
         });
@@ -369,74 +372,88 @@ document.addEventListener("DOMContentLoaded", () => {
         gsap.from(callout, {
           scale: 0.85,
           opacity: 0,
-          duration: 0.5,
+          duration: 0.45,
           ease: "back.out(1.7)",
-          scrollTrigger: {
-            trigger: "#projects",
-            start: "top 82%",
-            once: true,
-          },
         });
       }
     }
   }
 });
 
-async function loadAutoSyncedVercelProjects(projectsGrid) {
-  try {
-    const res = await fetch("/api/vercel-projects", { cache: "no-store" });
-    if (!res.ok) return;
-    const payload = await res.json();
-    if (!payload.configured || !Array.isArray(payload.projects) || payload.projects.length === 0) {
-      return;
-    }
+/* ==========================================================================
+   Project Card, Auto-Sync & Dedicated Details Builders
+   ========================================================================== */
 
-    const existingLinks = new Set(
-      Array.from(projectsGrid.querySelectorAll("a[href]")).map((a) =>
-        a.href.toLowerCase().replace(/\/+$/, "")
-      )
-    );
-    const existingTitles = new Set(
-      Array.from(projectsGrid.querySelectorAll(".project-title")).map((el) =>
-        el.textContent.trim().toLowerCase()
-      )
-    );
-
-    let arenaIndex = projectsGrid.querySelectorAll(".project-card").length;
-
-    payload.projects.forEach((proj) => {
-      const normalizedLive = (proj.liveUrl || "").toLowerCase().replace(/\/+$/, "");
-      const normalizedGh = (proj.githubUrl || "").toLowerCase().replace(/\/+$/, "");
-      const normalizedName = (proj.name || "").trim().toLowerCase();
-
-      if (
-        (normalizedLive && existingLinks.has(normalizedLive)) ||
-        (normalizedGh && existingLinks.has(normalizedGh)) ||
-        (normalizedName && existingTitles.has(normalizedName))
-      ) {
-        return;
-      }
-
-      arenaIndex += 1;
-      const card = buildSyncedProjectCard(proj, arenaIndex);
-      projectsGrid.appendChild(card);
-    });
-  } catch {
-    // Keep curated static projects if /api/vercel-projects is unavailable (e.g., local file:// open)
-  }
+function getDetailsUrl(slug) {
+  return `project.html?slug=${encodeURIComponent(slug)}`;
 }
 
-function buildSyncedProjectCard(proj, arenaIndex) {
-  const article = document.createElement("article");
-  article.className = "arena-card project-card";
+function buildProjectMedia(proj) {
+  if (proj.previewType === "image" && proj.imageUrl) {
+    const media = document.createElement("div");
+    media.className = "hardware-media";
 
-  // Browser preview frame
-  const browserFrame = document.createElement("div");
-  browserFrame.className = "browser-frame";
+    const img = document.createElement("img");
+    img.src = proj.imageUrl;
+    img.alt = proj.imageAlt || proj.title;
+    img.className = "hardware-image";
+    img.loading = "lazy";
 
-  const browserBar = document.createElement("div");
-  browserBar.className = "browser-bar";
+    const tag = document.createElement("span");
+    tag.className = "hardware-tag";
+    tag.textContent = proj.imageTag || "HARDWARE PROTOTYPE";
 
+    media.append(img, tag);
+    return media;
+  }
+
+  if (proj.previewType === "pipeline" && Array.isArray(proj.pipelineNodes)) {
+    const media = document.createElement("div");
+    media.className = "pipeline-media";
+    media.setAttribute("aria-label", `${proj.title} Workflow`);
+
+    const header = document.createElement("div");
+    header.className = "pipeline-header";
+    const badge = document.createElement("span");
+    badge.className = "pipeline-badge";
+    badge.textContent = "LANGGRAPH STATEGRAPH // 5-AGENT PIPELINE";
+    header.appendChild(badge);
+
+    const nodesWrap = document.createElement("div");
+    nodesWrap.className = "pipeline-nodes";
+    proj.pipelineNodes.forEach((node, idx) => {
+      if (idx > 0) {
+        const arrow = document.createElement("span");
+        arrow.className = "pipeline-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.innerHTML = "&rarr;";
+        nodesWrap.appendChild(arrow);
+      }
+      const box = document.createElement("div");
+      box.className = "pipeline-node";
+      const num = document.createElement("span");
+      num.className = "node-num";
+      num.textContent = node.num;
+      const name = document.createElement("span");
+      name.className = "node-name";
+      name.textContent = node.name;
+      const sub = document.createElement("span");
+      sub.className = "node-sub";
+      sub.textContent = node.sub;
+      box.append(num, name, sub);
+      nodesWrap.appendChild(box);
+    });
+
+    media.append(header, nodesWrap);
+    return media;
+  }
+
+  // Default: browser-window iframe preview
+  const frame = document.createElement("div");
+  frame.className = "browser-frame";
+
+  const bar = document.createElement("div");
+  bar.className = "browser-bar";
   const dots = document.createElement("div");
   dots.className = "browser-dots";
   dots.setAttribute("aria-hidden", "true");
@@ -454,8 +471,7 @@ function buildSyncedProjectCard(proj, arenaIndex) {
   addrText.className = "address-text";
   addrText.textContent = (proj.liveUrl || "").replace(/^https?:\/\//, "");
   address.append(lock, addrText);
-
-  browserBar.append(dots, address);
+  bar.append(dots, address);
 
   const viewport = document.createElement("div");
   viewport.className = "browser-viewport";
@@ -463,14 +479,25 @@ function buildSyncedProjectCard(proj, arenaIndex) {
     const iframe = document.createElement("iframe");
     iframe.className = "browser-iframe";
     iframe.src = proj.liveUrl;
-    iframe.title = `${proj.name} live preview`;
+    iframe.title = `${proj.title} live homepage preview`;
     iframe.loading = "lazy";
     iframe.referrerPolicy = "no-referrer";
     viewport.appendChild(iframe);
   }
-  browserFrame.append(browserBar, viewport);
 
-  // Project body
+  frame.append(bar, viewport);
+  return frame;
+}
+
+function buildProjectCard(proj) {
+  const article = document.createElement("article");
+  article.className =
+    proj.previewType === "image"
+      ? "arena-card project-card project-card-iot"
+      : "arena-card project-card";
+
+  article.appendChild(buildProjectMedia(proj));
+
   const body = document.createElement("div");
   body.className = "project-body";
 
@@ -478,26 +505,30 @@ function buildSyncedProjectCard(proj, arenaIndex) {
   top.className = "project-top";
   const typeSpan = document.createElement("span");
   typeSpan.className = "project-type";
-  const primaryTech =
-    Array.isArray(proj.techStack) && proj.techStack.length > 0
-      ? proj.techStack[0].toUpperCase()
-      : "WEB";
-  typeSpan.textContent = `ARENA ${String(arenaIndex).padStart(2, "0")} // ${primaryTech} & WEB`;
+  typeSpan.textContent = proj.arenaLabel || "PROJECT";
   top.appendChild(typeSpan);
 
-  const title = document.createElement("h3");
-  title.className = "project-title";
-  title.textContent = proj.name;
+  const detailsUrl = getDetailsUrl(proj.slug);
+
+  const titleHeading = document.createElement("h3");
+  titleHeading.className = "project-title";
+  const titleLink = document.createElement("a");
+  titleLink.href = detailsUrl;
+  titleLink.className = "project-title-link";
+  titleLink.textContent = proj.title;
+  titleHeading.appendChild(titleLink);
 
   const subtitle = document.createElement("p");
   subtitle.className = "project-subtitle";
-  subtitle.textContent = proj.subtitle || "Live Vercel Deployment";
+  subtitle.textContent = proj.subtitle || "Project Showcase";
 
   const points = document.createElement("ul");
   points.className = "project-points";
-  const li = document.createElement("li");
-  li.textContent = proj.description;
-  points.appendChild(li);
+  (proj.features || [proj.description]).slice(0, 2).forEach((feat) => {
+    const li = document.createElement("li");
+    li.textContent = feat;
+    points.appendChild(li);
+  });
 
   const techList = document.createElement("ul");
   techList.className = "tech-pills";
@@ -511,12 +542,18 @@ function buildSyncedProjectCard(proj, arenaIndex) {
   const footer = document.createElement("div");
   footer.className = "project-footer";
 
+  const detailsBtn = document.createElement("a");
+  detailsBtn.href = detailsUrl;
+  detailsBtn.className = "btn btn-sm btn-crimson";
+  detailsBtn.textContent = "View Details";
+  footer.appendChild(detailsBtn);
+
   if (proj.liveUrl) {
     const liveBtn = document.createElement("a");
     liveBtn.href = proj.liveUrl;
     liveBtn.target = "_blank";
     liveBtn.rel = "noopener noreferrer";
-    liveBtn.className = "btn btn-sm btn-crimson";
+    liveBtn.className = "btn btn-sm btn-steel";
     liveBtn.textContent = "Live Preview";
     footer.appendChild(liveBtn);
   }
@@ -527,11 +564,196 @@ function buildSyncedProjectCard(proj, arenaIndex) {
     ghBtn.target = "_blank";
     ghBtn.rel = "noopener noreferrer";
     ghBtn.className = "btn btn-sm btn-crimson-outline";
-    ghBtn.textContent = "GitHub Repository";
+    ghBtn.textContent = "GitHub";
     footer.appendChild(ghBtn);
   }
 
-  body.append(top, title, subtitle, points, techList, footer);
-  article.append(browserFrame, body);
+  body.append(top, titleHeading, subtitle, points, techList, footer);
+  article.appendChild(body);
   return article;
+}
+
+function normalizeAutoSyncedProject(proj, arenaIndex) {
+  const primaryTech =
+    Array.isArray(proj.techStack) && proj.techStack.length > 0
+      ? proj.techStack[0].toUpperCase()
+      : "WEB";
+
+  return {
+    slug: proj.slug,
+    arenaLabel: `ARENA ${String(arenaIndex).padStart(2, "0")} // ${primaryTech} & WEB`,
+    title: proj.name,
+    subtitle: proj.subtitle || "Live Vercel Deployment",
+    previewType: "iframe",
+    liveUrl: proj.liveUrl || "",
+    githubUrl: proj.githubUrl || "",
+    description: proj.description,
+    features: [proj.description],
+    techStack: proj.techStack || ["Vercel"]
+  };
+}
+
+async function fetchAutoSyncedProjects() {
+  try {
+    const res = await fetch("/api/vercel-projects", { cache: "no-store" });
+    if (!res.ok) return [];
+    const payload = await res.json();
+    if (!payload.configured || !Array.isArray(payload.projects)) return [];
+    return payload.projects;
+  } catch {
+    return [];
+  }
+}
+
+async function loadAutoSyncedVercelProjects(projectsGrid, baseProjects) {
+  const synced = await fetchAutoSyncedProjects();
+  if (synced.length === 0) return;
+
+  const existingUrls = new Set();
+  const existingTitles = new Set();
+  baseProjects.forEach((p) => {
+    if (p.liveUrl) existingUrls.add(p.liveUrl.toLowerCase().replace(/\/+$/, ""));
+    if (p.githubUrl) existingUrls.add(p.githubUrl.toLowerCase().replace(/\/+$/, ""));
+    if (p.title) existingTitles.add(p.title.trim().toLowerCase());
+  });
+
+  let arenaIndex = baseProjects.length;
+  synced.forEach((raw) => {
+    const normLive = (raw.liveUrl || "").toLowerCase().replace(/\/+$/, "");
+    const normGh = (raw.githubUrl || "").toLowerCase().replace(/\/+$/, "");
+    const normTitle = (raw.name || "").trim().toLowerCase();
+
+    if (
+      (normLive && existingUrls.has(normLive)) ||
+      (normGh && existingUrls.has(normGh)) ||
+      (normTitle && existingTitles.has(normTitle))
+    ) {
+      return;
+    }
+
+    arenaIndex += 1;
+    const normalized = normalizeAutoSyncedProject(raw, arenaIndex);
+    projectsGrid.appendChild(buildProjectCard(normalized));
+  });
+}
+
+async function renderProjectDetailsPage(detailRoot, baseProjects) {
+  const params = new URLSearchParams(window.location.search);
+  let slug = (params.get("slug") || "").trim().toLowerCase();
+
+  if (!slug) {
+    const pathParts = window.location.pathname.split("/").filter(Boolean);
+    if (pathParts.length >= 2 && pathParts[0].toLowerCase() === "project") {
+      slug = pathParts[1].toLowerCase();
+    }
+  }
+
+  let project = baseProjects.find((p) => p.slug.toLowerCase() === slug);
+
+  if (!project && slug) {
+    const synced = await fetchAutoSyncedProjects();
+    const matchIndex = synced.findIndex((p) => (p.slug || "").toLowerCase() === slug);
+    if (matchIndex !== -1) {
+      project = normalizeAutoSyncedProject(synced[matchIndex], baseProjects.length + matchIndex + 1);
+    }
+  }
+
+  if (!project) {
+    const notFound = document.createElement("div");
+    notFound.className = "arena-card project-detail-body";
+    const h1 = document.createElement("h1");
+    h1.className = "project-detail-title metallic-text";
+    h1.textContent = "PROJECT NOT FOUND";
+    const p = document.createElement("p");
+    p.className = "project-detail-desc";
+    p.textContent = "The requested project could not be found. Return to the Projects arena to explore all available work.";
+    const back = document.createElement("a");
+    back.href = "projects.html";
+    back.className = "btn btn-crimson";
+    back.textContent = "View All Projects";
+    notFound.append(h1, p, back);
+    detailRoot.appendChild(notFound);
+    return;
+  }
+
+  document.title = `${project.title} | KOUSHAL FAND`;
+
+  const card = document.createElement("article");
+  card.className = "arena-card project-detail-card";
+
+  const mediaWrap = document.createElement("div");
+  mediaWrap.className = "project-detail-media";
+  mediaWrap.appendChild(buildProjectMedia(project));
+
+  const body = document.createElement("div");
+  body.className = "project-detail-body";
+
+  const head = document.createElement("div");
+  head.className = "project-detail-head";
+  const tag = document.createElement("span");
+  tag.className = "section-tag";
+  tag.textContent = project.arenaLabel || "PROJECT DETAILS";
+  const h1 = document.createElement("h1");
+  h1.className = "project-detail-title metallic-text";
+  h1.textContent = project.title;
+  const sub = document.createElement("p");
+  sub.className = "project-subtitle";
+  sub.textContent = project.subtitle || "";
+  const desc = document.createElement("p");
+  desc.className = "project-detail-desc";
+  desc.textContent = project.description;
+  head.append(tag, h1, sub, desc);
+
+  const featuresSec = document.createElement("div");
+  featuresSec.className = "project-detail-section";
+  const featTitle = document.createElement("h2");
+  featTitle.textContent = "KEY HIGHLIGHTS & IMPLEMENTATION";
+  const featList = document.createElement("ul");
+  featList.className = "project-points";
+  (project.features || []).forEach((f) => {
+    const li = document.createElement("li");
+    li.textContent = f;
+    featList.appendChild(li);
+  });
+  featuresSec.append(featTitle, featList);
+
+  const techSec = document.createElement("div");
+  techSec.className = "project-detail-section";
+  const techTitle = document.createElement("h2");
+  techTitle.textContent = "TECHNOLOGIES USED";
+  const techList = document.createElement("ul");
+  techList.className = "tech-pills";
+  (project.techStack || []).forEach((t) => {
+    const li = document.createElement("li");
+    li.textContent = t;
+    techList.appendChild(li);
+  });
+  techSec.append(techTitle, techList);
+
+  const actions = document.createElement("div");
+  actions.className = "project-detail-actions";
+
+  if (project.liveUrl) {
+    const liveBtn = document.createElement("a");
+    liveBtn.href = project.liveUrl;
+    liveBtn.target = "_blank";
+    liveBtn.rel = "noopener noreferrer";
+    liveBtn.className = "btn btn-crimson";
+    liveBtn.textContent = "Live Preview / Demo";
+    actions.appendChild(liveBtn);
+  }
+
+  if (project.githubUrl) {
+    const ghBtn = document.createElement("a");
+    ghBtn.href = project.githubUrl;
+    ghBtn.target = "_blank";
+    ghBtn.rel = "noopener noreferrer";
+    ghBtn.className = "btn btn-crimson-outline";
+    ghBtn.textContent = "GitHub Repository";
+    actions.appendChild(ghBtn);
+  }
+
+  body.append(head, featuresSec, techSec, actions);
+  card.append(mediaWrap, body);
+  detailRoot.appendChild(card);
 }

@@ -194,6 +194,87 @@ ul {
   margin-bottom: 44px;
 }
 
+.section-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.page-intro {
+  padding-top: 64px;
+}
+
+.breadcrumb-row {
+  margin-bottom: 26px;
+}
+
+.project-title-link {
+  transition: color var(--transition);
+}
+
+.project-title-link:hover {
+  color: var(--accent-crimson);
+}
+
+/* Dedicated Project Details Page */
+.project-detail-card {
+  overflow: hidden;
+}
+
+.project-detail-media {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.project-detail-media .browser-viewport,
+.project-detail-media .hardware-media,
+.project-detail-media .pipeline-media {
+  aspect-ratio: 16 / 8;
+}
+
+.project-detail-body {
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.project-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-detail-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.project-detail-desc {
+  color: var(--text-secondary);
+  font-size: 1.02rem;
+  max-width: 780px;
+}
+
+.project-detail-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-crimson);
+  margin-bottom: 12px;
+}
+
+.project-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 .section-tag {
   display: inline-block;
   font-family: var(--font-mono);
